@@ -1,0 +1,11 @@
+# Die Einsendungen liegen im Hauptrepo unter data-prep/data/06-jsoned/ und
+# werden per `npm run uebernehmen` hierher kopiert — reproduzierbar, gross,
+# gehoeren nicht zweimal ins Repo.
+data/
+
+# Der gesamte Ertrag der Erfassung. Wird gezielt ins Hauptrepo gezogen,
+# wenn eine Charge fertig ist — nicht als laufender Arbeitsstand versioniert.
+out/
+
+# Schreibt allein der Shop-Dienst (Konzept 8.2). Reiner Spielstand.
+shop-data/

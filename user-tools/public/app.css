@@ -1,0 +1,901 @@
+/* ERD-Erfassung — Erscheinungsbild.
+ *
+ * Zwei Festlegungen tragen alles andere:
+ *
+ * 1. Die Typfarben sind aus `core/dot.js` übernommen (Entität blau-schiefer,
+ *    Beziehung ocker, ISA grün, Attribut grau). Ein Element hat damit in der
+ *    Liste, in der Fortschrittsleiste und im Live-Graphen dieselbe Farbe —
+ *    man muss die Zuordnung genau einmal lernen.
+ * 2. Nichts, was zur Bedienung gehört, hängt hinter einer Einstellung.
+ *    Dunkelmodus, sichtbarer Tastaturfokus und ruhige Bewegung sind da
+ *    (Konzept 8.2: verkauft wird nur Zierrat, nie Bedienkomfort).
+ *
+ * Keine Webschriften — der Container hat keine Verbindung nach außen.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  --papier: #ffffff;
+  --flaeche: #f3f5f8;
+  --senke: #e9edf2;
+  --linie: #ccd4de;
+  --rand: #8a94a3;
+  --tinte: #16202c;
+  --leise: #5a6472;
+  --alarm: #b42318;
+  --gut: #2f6f43;
+
+  --typ-entity: #31527d;
+  --typ-relationship: #a5701d;
+  --typ-isa: #3f7a4a;
+  --typ-attribute: #7a828c;
+  --unsicher: #7c3aed;
+
+  --ton-entity: #eef3fb;
+  --ton-relationship: #fdf2e3;
+  --ton-isa: #eef7ef;
+  --ton-unsicher: #f4f0fe;
+
+  --schrift: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fest: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+
+  --r: 5px;
+  --spur: 3px;
+
+  /* Die beiden Bedienleisten (Streifen oben, Werkzeugleiste unter der Bühne)
+   * hängen an diesen fünf Werten und an sonst nichts. Sie sind rund doppelt
+   * so groß wie der Rest der Oberfläche und sollen es bleiben: man liest sie
+   * im Vorbeigehen, während Liste und Editor unter den Augen liegen. Wer sie
+   * noch größer will, dreht hier — nicht an dreißig Selektoren. */
+  --leiste-schrift: 16px;
+  --leiste-klein: 13.5px;
+  --leiste-hoehe: 76px;
+  --leiste-polster: 10px 16px;
+  --leiter-hoehe: 34px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --papier: #161b22;
+    --flaeche: #0f1319;
+    --senke: #1d242e;
+    --linie: #3a4553;
+    --rand: #6b7684;
+    --tinte: #dfe5ec;
+    --leise: #8b95a3;
+    --alarm: #f0796b;
+    --gut: #6cc48b;
+
+    --typ-entity: #7ea7de;
+    --typ-relationship: #d9a95c;
+    --typ-isa: #7bbd8b;
+    --typ-attribute: #9aa4b1;
+    --unsicher: #b294f7;
+
+    --ton-entity: #1a2534;
+    --ton-relationship: #2c2418;
+    --ton-isa: #17281c;
+    --ton-unsicher: #241d38;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font: 13px/1.5 var(--schrift);
+  color: var(--tinte);
+  background: var(--flaeche);
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input, select, textarea { font: inherit; color: inherit; }
+
+/* Ränder von Bedienelementen stehen auf `--rand`, Trennlinien auf `--linie`.
+ * Vorher trug ein einziger, sehr blasser Ton beides — Knöpfe sahen dadurch
+ * randlos aus und man erkannte nicht, worauf man klicken kann. `--rand`
+ * hält in beiden Farbschemata 3:1 gegen den Grund (WCAG 1.4.11). */
+button {
+  cursor: pointer;
+  background: var(--papier);
+  border: 1px solid var(--rand);
+  border-radius: var(--r);
+  padding: 4px 9px;
+}
+button:hover { border-color: var(--tinte); }
+button[disabled] { opacity: .45; cursor: default; }
+button[disabled]:hover { border-color: var(--rand); }
+
+input[type="text"], select, textarea {
+  background: var(--papier);
+  border: 1px solid var(--rand);
+  border-radius: var(--r);
+  padding: 4px 7px;
+  min-width: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--typ-entity);
+  outline-offset: 1px;
+}
+
+a { color: inherit; }
+
+/* ----------------------------------------------------------- Grundriss --- */
+
+#app { height: 100%; }
+
+.rahmen {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+/* Der Streifen aus Konzept 6.1: Fortschritt und Speicherzustand. Er war
+ * einmal schmal (46 px, 13 px Schrift) — zu schmal, um ihn im Vorbeigehen
+ * zu lesen. Jetzt ist er eine Bedienleiste wie die Werkzeugleiste und hängt
+ * an denselben Tokens. */
+.streifen {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 10px 18px;
+  background: var(--papier);
+  border-bottom: 1px solid var(--linie);
+  min-height: var(--leiste-hoehe);
+  font-size: var(--leiste-schrift);
+}
+
+.streifen .uid {
+  font: 600 var(--leiste-schrift)/1 var(--fest);
+  letter-spacing: -.2px;
+}
+
+.streifen .schub { margin-left: auto; }
+
+/* Nur die beiden Leisten wachsen. Liste, Editor, Tafeln und Warteschlange
+ * bleiben bei der Grundschrift — dort liegt der Blick ohnehin. Die Sprossen
+ * der Fortschrittsleiter sind ausgenommen: sie sind zwar Knöpfe, aber
+ * Flächen ohne Beschriftung und bekommen ihr Maß aus `--leiter-hoehe`. */
+.streifen button:not(.sprosse), .werkzeugleiste button {
+  padding: var(--leiste-polster);
+  font-size: var(--leiste-schrift);
+}
+.streifen .kappe, .werkzeugleiste .kappe { font-size: var(--leiste-klein); }
+
+/* Genauer als die Leistenregel darüber, sonst bekäme der Pfeil deren
+ * Polsterung und Schriftgröße. */
+.streifen button.zurueck-knopf {
+  border: none;
+  background: none;
+  color: var(--leise);
+  border-radius: var(--r);
+  font-size: 22px;
+  line-height: 1;
+  padding: 4px 14px;
+}
+.streifen button.zurueck-knopf:hover { background: var(--senke); color: var(--tinte); }
+
+.werk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 430px;
+  min-height: 0;
+}
+
+.buehne-feld {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  border-right: 1px solid var(--linie);
+  background: var(--senke);
+}
+
+.spalte {
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  background: var(--papier);
+}
+
+.spalte-lauf {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px 10px 20px;
+}
+
+@media (max-width: 1000px) {
+  .werk { grid-template-columns: minmax(0, 1fr); grid-template-rows: 46vh minmax(0, 1fr); }
+  .buehne-feld { border-right: none; border-bottom: 1px solid var(--linie); }
+}
+
+/* ------------------------------------------------- Fortschritt (Konzept 7) --- */
+/* Kein Balken, sondern eine Sprosse je Element der Musterlösung: der
+ * Streifen sagt damit nicht nur WIE VIEL entschieden ist, sondern auch WO
+ * die Lücken sind — und die Farbe verrät, ob es Entitäten oder Beziehungen
+ * sind, die noch offen liegen. Der Nenner ist die Musterlösung und deshalb
+ * fest; Ergänzungen stehen daneben und laufen nie mit ein. */
+
+.leiter {
+  display: flex;
+  gap: 3px;
+  align-items: stretch;
+  height: var(--leiter-hoehe);
+  flex: 1 1 auto;
+  max-width: 520px;
+  min-width: 110px;
+}
+
+/* Jede Sprosse ist ein Klickziel und muss auch im offenen Zustand zu sehen
+ * sein — bei .16 verschwanden genau die Lücken, die der Streifen zeigen
+ * soll. Das `padding: 0` überschreibt die Leistenpolsterung: eine Sprosse
+ * ist eine Fläche, kein beschrifteter Knopf. */
+.sprosse {
+  flex: 1 1 0;
+  min-width: 4px;
+  border-radius: 1.5px;
+  background: currentColor;
+  opacity: .3;
+  border: none;
+  padding: 0;
+  transition: opacity .12s ease, transform .12s ease;
+}
+.sprosse:hover { opacity: .8; transform: scaleY(1.12); }
+.sprosse.ist-confirmed { opacity: 1; }
+.sprosse.ist-dropped { opacity: .34; }
+.sprosse.ist-aktiv { outline: 1.5px solid var(--tinte); outline-offset: 1.5px; }
+.sprosse.ist-unsicher { background: repeating-linear-gradient(
+  135deg, currentColor 0 3px, var(--unsicher) 3px 6px); opacity: 1; }
+
+.zaehler {
+  font: 12px/1.2 var(--fest);
+  color: var(--leise);
+  white-space: nowrap;
+}
+.zaehler b { color: var(--tinte); font-weight: 600; }
+.zaehler .plus { color: var(--typ-isa); }
+
+.streifen .zaehler, .streifen .speicher { font-size: var(--leiste-klein); }
+
+.speicher {
+  font-size: 12px;
+  color: var(--leise);
+  white-space: nowrap;
+}
+.speicher.ist-fehler { color: var(--alarm); }
+
+/* ------------------------------------------------------- Elementliste --- */
+
+.gruppe {
+  font: 600 10.5px/1 var(--schrift);
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--leise);
+  margin: 14px 0 5px 3px;
+}
+.gruppe:first-child { margin-top: 2px; }
+
+.zeile {
+  border: 1px solid var(--linie);
+  border-left: var(--spur) solid currentColor;
+  border-radius: var(--r);
+  background: var(--papier);
+  margin-bottom: 3px;
+}
+.zeile.ist-aktiv { border-color: var(--leise); border-left-color: currentColor; }
+.zeile.ist-dropped { opacity: .55; }
+.zeile.ist-unsicher { background: var(--ton-unsicher); }
+
+.kopf {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 7px 5px 8px;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: 0;
+}
+.kopf:hover { background: color-mix(in srgb, currentColor 6%, transparent); border-color: transparent; }
+
+.glyphe {
+  font: 13px/1 var(--fest);
+  color: currentColor;
+  width: 13px;
+  text-align: center;
+  flex: none;
+}
+
+.titel {
+  color: var(--tinte);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1 1 auto;
+}
+.ist-dropped .titel { text-decoration: line-through; text-decoration-thickness: 1px; }
+
+.beiwort {
+  font: 11.5px/1 var(--fest);
+  color: var(--leise);
+  flex: none;
+}
+
+.merkzeichen {
+  font: 600 9.5px/1 var(--schrift);
+  letter-spacing: .06em;
+  padding: 3px 5px;
+  border-radius: 3px;
+  flex: none;
+}
+.merkzeichen.unsicher { background: var(--unsicher); color: var(--papier); }
+.merkzeichen.ergaenzt { background: var(--ton-isa); color: var(--typ-isa); }
+
+.haken { font: 12px/1 var(--fest); flex: none; width: 12px; text-align: center; }
+.haken.ja { color: var(--gut); }
+.haken.nein { color: var(--alarm); }
+
+/* ------------------------------------------------------------- Editor --- */
+
+.editor {
+  border-top: 1px solid var(--linie);
+  padding: 9px 9px 10px;
+  display: grid;
+  gap: 8px;
+}
+
+.entscheidung { display: flex; gap: 6px; }
+.entscheidung button { flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 6px; }
+.entscheidung .ja-knopf.gewaehlt { background: var(--ton-isa); border-color: var(--typ-isa); color: var(--typ-isa); }
+.entscheidung .nein-knopf.gewaehlt { background: var(--ton-relationship); border-color: var(--alarm); color: var(--alarm); }
+
+/* Die Taste steht auf dem Knopf. Wer die Maus benutzt, lernt dabei die
+ * Tastatur — und das ist der Weg, auf dem die Erfassung schnell wird. */
+.kappe {
+  font: 600 10px/1 var(--fest);
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  padding: 2px 4px;
+  opacity: .9;
+}
+
+.feldreihe { display: flex; align-items: center; gap: 6px; }
+.feldreihe > label { font-size: 11.5px; color: var(--leise); flex: none; min-width: 62px; }
+.feldreihe > input[type="text"] { flex: 1 1 auto; }
+
+.notizfeld { width: 100%; resize: vertical; min-height: 36px; }
+
+.unsicher-schalter { display: flex; align-items: center; gap: 6px; }
+.unsicher-schalter.an { color: var(--unsicher); }
+
+fieldset.block {
+  border: 1px solid var(--linie);
+  border-radius: var(--r);
+  padding: 6px 8px 8px;
+  margin: 0;
+  display: grid;
+  gap: 4px;
+}
+fieldset.block > legend {
+  font: 600 10px/1 var(--schrift);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--leise);
+  padding: 0 4px;
+}
+
+.attr {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.attr > input[type="text"] { flex: 1 1 auto; }
+.attr.ist-weg > input[type="text"] { text-decoration: line-through; color: var(--leise); }
+
+.pk-knopf { font: 600 10px/1 var(--fest); padding: 4px 6px; flex: none; }
+.pk-knopf.an { background: var(--ton-entity); border-color: var(--typ-entity); color: var(--typ-entity); }
+
+.weg-knopf { flex: none; padding: 3px 7px; color: var(--leise); }
+.weg-knopf:hover { color: var(--alarm); border-color: var(--alarm); }
+
+.teil { display: flex; align-items: center; gap: 5px; }
+.teil > select { flex: 1 1 auto; }
+.teil > select.kard { flex: 0 0 62px; }
+
+.dazu-knopf {
+  border-style: dashed;
+  color: var(--leise);
+  padding: 3px 8px;
+  justify-self: start;
+}
+
+/* ------------------------------------------------------- Ergänzungszeile --- */
+
+.ergaenzen { margin: 14px 0 4px; display: grid; gap: 6px; }
+.ergaenzen-reihe { display: flex; gap: 5px; flex-wrap: wrap; }
+.ergaenzen-reihe > button { flex: 1 1 auto; }
+.ergaenzen-reihe .kind-entity { color: var(--typ-entity); }
+.ergaenzen-reihe .kind-relationship { color: var(--typ-relationship); }
+.ergaenzen-reihe .kind-isa { color: var(--typ-isa); }
+
+.ergaenzen-eingabe { display: flex; gap: 5px; }
+.ergaenzen-eingabe > input { flex: 1 1 auto; }
+
+/* Schnellergänzung (Konzept 6.4): Tippkürzel aus dem eigenen Bestand.
+ * Bewusst neutral gehalten und unterhalb der Eingabe — es sind Abkürzungen
+ * für das Tippen, keine Vorschläge, was im Bild stehen könnte. */
+.kuerzel { display: flex; gap: 4px; flex-wrap: wrap; align-items: baseline; }
+.kuerzel > .kuerzel-titel { font-size: 11px; color: var(--leise); }
+.kuerzel > button {
+  font-size: 11.5px;
+  padding: 2px 7px;
+  border-radius: 20px;
+  background: var(--flaeche);
+}
+.kuerzel > button > span { font: 10px/1 var(--fest); color: var(--leise); margin-left: 4px; }
+
+/* ------------------------------------------------------------- Bühne --- */
+
+.buehne {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  background:
+    repeating-conic-gradient(var(--senke) 0% 25%, var(--flaeche) 0% 50%) 50% / 18px 18px;
+}
+.buehne.werkzeug-marker { cursor: crosshair; }
+.buehne.werkzeug-radierer { cursor: cell; }
+.buehne.werkzeug-schieben { cursor: grab; }
+.buehne.ist-gezogen { cursor: grabbing; }
+
+/* EINE Ebene nimmt Zeiger an: `.buehne`. Alles darin ist reine Anzeige und
+ * steht auf `pointer-events: none`.
+ *
+ * Das ist keine Kosmetik, sondern der Grund, warum das Zeichnen überhaupt
+ * geht. Ein `<img>` ist von Haus aus eine Drag-Quelle: drückt man darauf und
+ * zieht, startet Firefox einen nativen Drag-and-Drop, schickt dem laufenden
+ * Strich ein `pointercancel` und hängt einem das Geisterbild an den Cursor.
+ * `-webkit-user-drag: none` allein reicht nicht — das kennt nur
+ * Chrome/Edge/Safari. Nimmt man das Bild dagegen aus dem Hit-Test, gibt es
+ * keine Drag-Quelle mehr, und die Ereignisse landen da, wo sie hingehören:
+ * auf der Bühne, die sie ohnehin schon abfängt (buehne.js). */
+.buehne-inhalt { position: absolute; transform-origin: 0 0; will-change: transform; }
+.buehne-inhalt > img {
+  display: block;
+  max-width: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+.buehne-inhalt > svg { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
+
+/* Fremde Striche bleiben lesbar: Sinn der Markierungsspur ist, beim
+ * Durchgehen der Liste zu sehen, was man an dieser Stelle schon markiert
+ * hat. Bei .3 auf einem grauen Scan war davon nichts mehr übrig. */
+.strich { fill: none; stroke-linecap: round; stroke-linejoin: round; opacity: .45; }
+.strich.ist-aktiv { opacity: .95; }
+
+.kein-bild {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  color: var(--leise);
+  font-size: 12px;
+  pointer-events: none;    /* sonst blockiert der Hinweis das Schieben */
+}
+
+.werkzeugleiste {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--papier);
+  border-top: 1px solid var(--linie);
+  min-height: var(--leiste-hoehe);
+  font-size: var(--leiste-schrift);
+}
+
+/* Das aktive Werkzeug wird gefüllt, nicht getönt. `--ton-entity` auf Papier
+ * war ein Hauch von Blau auf Weiß — man musste hinsehen, um zu wissen, ob
+ * man gerade markiert oder radiert. Gefüllt sind es 8:1 im Hellen und 7:1
+ * im Dunklen, weil `--typ-entity` und `--papier` gemeinsam umschalten. */
+.werkzeugleiste button.an {
+  background: var(--typ-entity);
+  border-color: var(--typ-entity);
+  color: var(--papier);
+}
+.werkzeugleiste button.an:hover { border-color: var(--typ-entity); filter: brightness(1.1); }
+.werkzeugleiste .lupe {
+  font-family: var(--fest);
+  font-size: var(--leiste-klein);
+  line-height: 1;
+  color: var(--leise);
+  min-width: 58px;         /* „100 %" darf die Leiste beim Zoomen nicht schieben */
+  text-align: right;
+}
+
+/* --------------------------------------------------------- Live-Graph --- */
+/* Einklappbar und standardmäßig zu (Konzept 6.1): die einzige Rückmeldung,
+ * ob der gebaute Graph stimmt — aber nicht dauernd nötig. */
+
+.graph-feld { border-top: 1px solid var(--linie); background: var(--papier); }
+.graph-feld > summary {
+  padding: 7px 12px;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--leise);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+}
+.graph-feld > summary::-webkit-details-marker { display: none; }
+.graph-feld > summary::before { content: "▸"; font-size: 10px; }
+.graph-feld[open] > summary::before { content: "▾"; }
+.graph-feld > summary .schub { margin-left: auto; }
+.graph-buehne { height: 260px; border-top: 1px solid var(--linie); background: var(--flaeche); }
+.graph-buehne svg { width: 100%; height: 100%; display: block; }
+.graph-text {
+  margin: 0;
+  padding: 10px 12px;
+  border-top: 1px solid var(--linie);
+  font: 11px/1.45 var(--fest);
+  max-height: 220px;
+  overflow: auto;
+  white-space: pre;
+  color: var(--leise);
+}
+
+/* -------------------------------------------------------- Warteschlange --- */
+
+.schleuse { max-width: 940px; margin: 0 auto; padding: 26px 20px 60px; }
+.schleuse h1 { font-size: 17px; margin: 0 0 3px; letter-spacing: -.2px; }
+.schleuse .lead { color: var(--leise); margin: 0 0 22px; }
+
+.setliste { display: grid; gap: 14px; margin-bottom: 26px; }
+.set {
+  background: var(--papier);
+  border: 1px solid var(--linie);
+  border-radius: 7px;
+  padding: 12px 14px;
+}
+.set-kopf { display: flex; align-items: baseline; gap: 10px; margin-bottom: 9px; }
+.set-kopf h2 { font-size: 14px; margin: 0; }
+.set-kopf .zaehler { margin-left: auto; }
+
+/* Der eigentliche Motivationsbalken sitzt eine Ebene höher (Konzept 7):
+ * "17 von 50 Einsendungen" wächst gleichmäßig und fühlt sich nach Strecke an. */
+.strecke { height: 6px; border-radius: 3px; background: var(--senke); overflow: hidden; }
+.strecke > i { display: block; height: 100%; background: var(--typ-isa); transition: width .3s ease; }
+
+.karten { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 5px; margin-top: 11px; }
+.karte {
+  display: grid;
+  gap: 2px;
+  padding: 7px 8px;
+  text-align: left;
+  border-radius: var(--r);
+  border: 1px solid var(--linie);
+}
+.karte > b { font: 600 12px/1.2 var(--fest); }
+.karte > span { font-size: 10.5px; color: var(--leise); }
+.karte.ist-offen { }
+.karte.ist-in_arbeit { background: var(--ton-relationship); border-color: var(--typ-relationship); }
+.karte.ist-abgeschlossen { background: var(--ton-isa); border-color: color-mix(in srgb, var(--typ-isa) 40%, var(--linie)); }
+.karte.ist-zurueckgestellt { background: var(--ton-unsicher); border-color: color-mix(in srgb, var(--unsicher) 40%, var(--linie)); }
+.karte.ist-kein-bild { opacity: .5; }
+
+.anwesend { font-size: 12px; color: var(--leise); margin-top: 18px; }
+.anwesend b { color: var(--tinte); font-weight: 600; }
+
+.namenswahl { display: flex; align-items: center; gap: 7px; }
+
+/* --------------------------------------------------------------- Lagen --- */
+
+.schleier {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 15, 22, .42);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  z-index: 40;
+}
+
+.tafel {
+  background: var(--papier);
+  border: 1px solid var(--linie);
+  border-radius: 9px;
+  padding: 18px 20px;
+  max-width: 560px;
+  width: 100%;
+  max-height: 86vh;
+  overflow: auto;
+  box-shadow: 0 18px 50px rgba(10, 15, 22, .22);
+}
+.tafel h2 { font-size: 15px; margin: 0 0 3px; }
+.tafel p.lead { color: var(--leise); margin: 0 0 14px; }
+.tafel .knopfreihe { display: flex; gap: 7px; justify-content: flex-end; margin-top: 16px; }
+.tafel .haupt { background: var(--typ-entity); border-color: var(--typ-entity); color: #fff; }
+.tafel .haupt:hover { filter: brightness(1.08); }
+
+.kuerzeltafel { columns: 2; column-gap: 26px; font-size: 12px; }
+.kuerzeltafel > div { break-inside: avoid; display: flex; gap: 8px; padding: 2.5px 0; align-items: baseline; }
+.kuerzeltafel kbd {
+  font: 600 10.5px/1 var(--fest);
+  border: 1px solid var(--linie);
+  border-bottom-width: 2px;
+  border-radius: 3px;
+  padding: 2px 5px;
+  flex: none;
+  min-width: 58px;
+  text-align: center;
+}
+
+.bilanz { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 4px 0 10px; }
+.bilanz > div { background: var(--flaeche); border-radius: var(--r); padding: 8px; text-align: center; }
+.bilanz b { display: block; font: 600 17px/1.2 var(--fest); }
+.bilanz span { font-size: 10.5px; color: var(--leise); }
+
+.warnung {
+  background: var(--ton-relationship);
+  border: 1px solid var(--typ-relationship);
+  border-radius: var(--r);
+  padding: 8px 10px;
+  font-size: 12px;
+  margin-bottom: 12px;
+}
+
+.fehlerzeile {
+  background: color-mix(in srgb, var(--alarm) 12%, transparent);
+  color: var(--alarm);
+  padding: 8px 12px;
+  font-size: 12px;
+}
+
+#konfetti { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
+
+.leer { color: var(--leise); font-size: 12px; padding: 16px 4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+/* =========================================================== Etappe 4 ===
+ * Punkte, Avatar, Vitrine, Übergangskarte (Konzept 8).
+ *
+ * Zwei Regeln halten diesen Abschnitt zusammen:
+ *
+ * 1. Nichts davon steht auf der Erfassungsseite. Dort zählt nur das
+ *    Diagramm — der einzige Rest, der dorthin durchschlägt, ist der Stift,
+ *    und den sieht man am Strich, nicht an einer Zahl.
+ * 2. Verkauft wird nur Zierrat. Kein Selektor hier darf Bedienkomfort
+ *    verstecken; Dunkelmodus, Fokusring und Schriftgröße gelten überall
+ *    gleich, gekauft oder nicht.
+ */
+
+.leise { color: var(--leise); }
+
+/* --------------------------------------------------------------- Avatar --- */
+/* Das SVG kommt aus core/avatar.js und bringt seine eigene Farbe mit. Hier
+ * steht nur, wie groß es sitzt — die Figur selbst zeichnet sich in einer
+ * einzigen Farbe mit verschiedenen Deckkräften und passt dadurch auf hellen
+ * wie auf dunklen Grund, ohne zweite Fassung. */
+
+.avatar-feld { display: inline-flex; flex: none; line-height: 0; }
+.avatar-feld > svg { display: block; }
+
+.avatar-knopf {
+  padding: 0;
+  border: none;
+  background: none;
+  border-radius: 13px;
+  line-height: 0;
+}
+.avatar-knopf:hover { filter: brightness(1.06); }
+
+/* Eine dauerhafte Miniatur oben rechts gibt es NICHT — Konzept 8.3 fordert
+ * sie und verbietet sie im selben Abschnitt. Warum die zweite Regel gewinnt,
+ * steht in design.md §7.3. */
+
+/* -------------------------------------------------------------- Einstieg --- */
+/* "Fünf Sekunden, aber sie rahmen die Sitzung" (Konzept 8.3): Avatar,
+ * Punktestand, ein Knopf weiter. Der Knopf bekommt den Fokus, damit Enter
+ * genügt — der Einstieg darf niemanden aufhalten, der schon weiß, was er
+ * will. */
+
+.einstieg {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.einstieg-wer { flex: 1 1 auto; min-width: 0; }
+.einstieg-wer h1 { margin-bottom: 2px; }
+.einstieg-wer .lead { margin: 0 0 6px; }
+.einstieg > .haupt {
+  flex: none;
+  background: var(--typ-entity);
+  border-color: var(--typ-entity);
+  color: #fff;
+  padding: 9px 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.einstieg > .haupt:hover { filter: brightness(1.08); }
+
+.stand { margin: 0; font-size: 12px; display: flex; align-items: baseline; gap: 8px; }
+.stand > b { font: 600 19px/1.1 var(--fest); }
+
+.leiser-knopf {
+  font-size: 11.5px;
+  padding: 1px 8px;
+  border-radius: 20px;
+  color: var(--leise);
+}
+
+/* Der zweite Belohnungsmoment (Konzept 8.1): im Hauptrepo wurden mehrere
+ * Erfassungen am Stück bestätigt, hier ist es eine Zeile. Sie steht einmal
+ * da und ist danach weg — deshalb der Knopf, nicht nur ein Zeitablauf. */
+.schub {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--ton-isa);
+  border: 1px solid color-mix(in srgb, var(--typ-isa) 45%, var(--linie));
+  border-radius: 7px;
+  padding: 10px 12px;
+  margin-bottom: 16px;
+  font-size: 12px;
+}
+.schub > b { font: 600 17px/1 var(--fest); color: var(--typ-isa); }
+.schub > span { flex: 1 1 auto; }
+
+/* --------------------------------------------------------------- Vitrine --- */
+/* "Punkte ohne Ort, an dem man sie ansieht, sind nur eine Zahl"
+ * (Konzept 8.3). Deshalb steht hier alles beieinander und nichts davon
+ * irgendwo sonst. */
+
+.vitrine-zeile { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+.vitrine-zeile h1 { margin: 0; }
+
+.vitrine-kopf {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  background: var(--papier);
+  border: 1px solid var(--linie);
+  border-radius: 9px;
+  padding: 18px 20px;
+}
+.vitrine-wer { min-width: 0; display: grid; gap: 6px; }
+.vitrine-wer h2 { font: 600 16px/1.2 var(--schrift); margin: 0; }
+.titelzeile { margin: 0; font-size: 12.5px; color: var(--unsicher); }
+
+.shop-link {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  text-decoration: none;
+  border: 1px solid var(--linie);
+  border-radius: var(--r);
+  padding: 4px 9px;
+  background: var(--papier);
+}
+.shop-link:hover { border-color: var(--leise); }
+
+.abschnitt {
+  font: 600 12px/1 var(--schrift);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--leise);
+  margin: 26px 0 10px;
+}
+
+/* Abzeichen: verdiente zuerst, offene daneben und blass. Beide werden
+ * gezeigt — ein Abzeichen, das man nicht kennt, kann auch nichts erzählen,
+ * und die Bedingung steht dabei, damit niemand raten muss. */
+.abzeichen { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.orden {
+  border: 1px solid var(--linie);
+  border-radius: 7px;
+  padding: 9px 11px;
+  background: var(--papier);
+  opacity: .5;
+}
+.orden > b { display: block; font-size: 12.5px; }
+.orden > span { font-size: 11px; color: var(--leise); }
+.orden.ist-verdient {
+  opacity: 1;
+  background: var(--ton-isa);
+  border-color: color-mix(in srgb, var(--typ-isa) 45%, var(--linie));
+}
+
+.bilanz.breit { grid-template-columns: repeat(6, 1fr); }
+.bilanz.breit b { font-size: 15px; }
+
+.aufschluss { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.aufschluss > div {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  background: var(--papier);
+  border: 1px solid var(--linie);
+  border-radius: var(--r);
+  padding: 8px 11px;
+  font-size: 12px;
+}
+.aufschluss b { font: 600 15px/1 var(--fest); color: var(--typ-isa); }
+
+.verlauf { margin-top: 12px; font-size: 12px; color: var(--leise); }
+.verlauf > summary { cursor: pointer; }
+.verlauf ol { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 3px; }
+.verlauf b { color: var(--tinte); font: 600 11.5px/1 var(--fest); }
+
+/* -------------------------------------------------- Übergangskarte --- */
+/* Die Bühne zwischen zwei Diagrammen (Konzept 8.3). Alles hier ist
+ * Zugabe: der Hauptknopf hat vor jeder Animation den Fokus, und keine
+ * Zeile wartet auf eine andere. Wer durchdrückt, sieht nur den Balken
+ * zucken. */
+
+.uebergang { display: flex; gap: 18px; align-items: flex-start; }
+.uebergang-avatar { flex: none; padding-top: 4px; }
+.uebergang-text { flex: 1 1 auto; min-width: 0; }
+
+.posten { display: grid; gap: 4px; margin: 10px 0 8px; }
+.posten-zeile {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  opacity: 0;
+  transform: translateY(5px);
+  transition: opacity .22s ease, transform .22s ease;
+}
+.posten-zeile.ist-da { opacity: 1; transform: none; }
+.posten-zeile > b { font: 600 17px/1 var(--fest); color: var(--typ-isa); min-width: 44px; }
+.posten-zeile > span { font-size: 12px; color: var(--leise); }
+
+.uebergang .stand { min-height: 22px; margin: 2px 0 12px; }
+
+.setvorschub { display: grid; gap: 5px; }
+.setvorschub-kopf { display: flex; align-items: baseline; gap: 10px; font-size: 12px; color: var(--leise); }
+.setvorschub-kopf .zaehler { margin-left: auto; }
+.setvorschub .strecke > i { transition: width .55s cubic-bezier(.2, .7, .3, 1); }
+
+.orden-neu {
+  margin: 12px 0 0;
+  padding: 8px 11px;
+  border-radius: var(--r);
+  background: var(--ton-isa);
+  border: 1px solid color-mix(in srgb, var(--typ-isa) 45%, var(--linie));
+  font-size: 12px;
+}
+.orden-neu > b { font-size: 12.5px; }
+.orden-neu > span { color: var(--leise); }
+
+/* ------------------------------------------------------------- Schmal --- */
+/* Der Einstieg stapelt sich, die Übergangskarte legt den Avatar über den
+ * Text. Die Kacheln der Vitrine gehen von sechs auf drei Spalten — bei
+ * zwei wird die Zahl kleiner als die Beschriftung. */
+
+@media (max-width: 720px) {
+  .einstieg { flex-wrap: wrap; }
+  .einstieg > .haupt { width: 100%; justify-content: center; }
+  .uebergang { flex-direction: column; align-items: center; text-align: center; }
+  .uebergang-text .posten-zeile { justify-content: center; }
+  .bilanz.breit { grid-template-columns: repeat(3, 1fr); }
+  .vitrine-kopf { flex-direction: column; text-align: center; }
+  .vitrine-wer { justify-items: center; }
+}

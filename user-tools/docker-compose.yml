@@ -1,0 +1,47 @@
+# Zwei Dienste (Konzept 9.1). Der Shop liest das Punkteprotokoll nur,
+# schreibt in seinen eigenen Bestand und kennt keine Zeile des
+# Erfassungscodes. Fällt er aus, läuft die Erfassung weiter.
+#
+# Die Verbindung zwischen beiden ist keine Schnittstelle, sondern zwei
+# Dateibäume mit je einem Schreiber (design.md §7.4):
+#
+#   out/_state/points.jsonl   schreibt die Erfassung, liest der Shop
+#   shop-data/bestand.*.json  schreibt der Shop, liest die Erfassung
+#
+# Beide Richtungen read-only gemountet. Deshalb braucht es keine Sperre,
+# und ein toter Dienst macht die Datei der Gegenseite höchstens alt.
+
+services:
+  erfassung:
+    build: .
+    ports: ["8080:8080"]
+    volumes:
+      - ../data/fernuni:/data:ro # Eingabe read-only: die Quelldaten sind
+      - ./out:/out               # nicht beschädigbar
+      - ./shop-data:/shop:ro     # was jemand trägt — nur lesen
+    environment:
+      DATA_DIR: /data
+      OUT_DIR: /out
+      SHOP_DIR: /shop
+      PORT: 8080
+      ERFASSER: "${ERFASSER:-max,anna}"  # Namensauswahl ohne Passwort
+      # Der Verweis aus der Vitrine. Muss die LAN-Adresse sein, nicht
+      # localhost: die Zeichenkette geht unveraendert an den Browser und
+      # zeigte sonst auf den Rechner dessen, der sie anklickt.
+      SHOP_URL: "${SHOP_URL:-http://localhost:8081}"
+    restart: unless-stopped
+
+  shop:
+    build:
+      context: .
+      dockerfile: shop/Dockerfile
+    ports: ["8081:8081"]
+    volumes:
+      - ./out/_state:/ledger:ro  # Punkteprotokoll — nur lesen
+      - ./shop-data:/shop        # eigener Bestand — der einzige Schreiber
+    environment:
+      LEDGER_DIR: /ledger
+      SHOP_DIR: /shop
+      PORT: 8081
+      ERFASSER: "${ERFASSER:-max,anna}"
+    restart: unless-stopped

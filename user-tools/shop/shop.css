@@ -1,0 +1,204 @@
+/* Shop — Erscheinungsbild.
+ *
+ * Die Farbmarken stehen hier ein zweites Mal, und das ist Absicht: der
+ * Shop ist ein eigener Dienst mit eigenem Abbild und darf sich `app.css`
+ * nicht ausleihen, sonst wäre die Entkopplung nur behauptet. Vierzig
+ * Zeilen Marken sind der Preis dafür — geteilt wird `core/`, wo die
+ * Wahrheit steht (Artikel, Preise, Figur), nicht das Aussehen.
+ *
+ * Ansonsten gilt dieselbe Regel wie nebenan: Dunkelmodus, sichtbarer
+ * Fokus und ruhige Bewegung sind da, für alle, ohne Punkte.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  --papier: #ffffff;
+  --flaeche: #f3f5f8;
+  --senke: #e9edf2;
+  --linie: #dfe4ea;
+  --tinte: #16202c;
+  --leise: #66717f;
+  --alarm: #b42318;
+
+  --typ-entity: #31527d;
+  --typ-relationship: #a5701d;
+  --typ-isa: #3f7a4a;
+  --unsicher: #7c3aed;
+  --ton-isa: #eef7ef;
+
+  --schrift: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fest: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+
+  --r: 5px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --papier: #161b22;
+    --flaeche: #0f1319;
+    --senke: #1d242e;
+    --linie: #2a323d;
+    --tinte: #dfe5ec;
+    --leise: #8b95a3;
+    --alarm: #f0796b;
+
+    --typ-entity: #7ea7de;
+    --typ-relationship: #d9a95c;
+    --typ-isa: #7bbd8b;
+    --unsicher: #b294f7;
+    --ton-isa: #17281c;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font: 13px/1.5 var(--schrift);
+  color: var(--tinte);
+  background: var(--flaeche);
+  -webkit-font-smoothing: antialiased;
+}
+
+button, select { font: inherit; color: inherit; }
+
+button {
+  cursor: pointer;
+  background: var(--papier);
+  border: 1px solid var(--linie);
+  border-radius: var(--r);
+  padding: 4px 9px;
+}
+button:hover { border-color: var(--leise); }
+button[disabled] { opacity: .45; cursor: default; }
+button[disabled]:hover { border-color: var(--linie); }
+
+select {
+  background: var(--papier);
+  border: 1px solid var(--linie);
+  border-radius: var(--r);
+  padding: 3px 6px;
+}
+
+:focus-visible { outline: 2px solid var(--typ-relationship); outline-offset: 1px; }
+
+#shop { max-width: 940px; margin: 0 auto; padding: 26px 20px 60px; }
+
+/* ------------------------------------------------------------------ Kopf --- */
+
+.kopf { display: flex; align-items: center; gap: 20px; margin-bottom: 12px; }
+.kopf-text { min-width: 0; display: grid; gap: 4px; }
+.kopf h1 { font-size: 17px; margin: 0; letter-spacing: -.2px; }
+.kopf .lead { color: var(--leise); margin: 0; }
+.namenswahl { display: inline-flex; align-items: center; gap: 6px; }
+.leise { color: var(--leise); }
+
+.stand { margin: 0; display: flex; align-items: baseline; gap: 8px; font-size: 12px; }
+.stand > b { font: 600 19px/1.1 var(--fest); }
+
+.titelzeile { margin: 0; font-size: 12.5px; color: var(--unsicher); }
+
+.hinweis {
+  font-size: 12px;
+  color: var(--leise);
+  border-left: 2px solid var(--linie);
+  padding-left: 10px;
+  margin: 0 0 26px;
+}
+
+/* ----------------------------------------------------------------- Regal --- */
+/* Die Vorschau zeigt die eigene Figur mit dem Artikel bereits angelegt —
+ * man sieht, was man kauft, und nicht einen Musterkopf. Bei Konfetti,
+ * Stift und Titel steht stattdessen eine Probe der Sache selbst. */
+
+section { margin-bottom: 30px; }
+section h2 { font-size: 13.5px; margin: 0 0 10px; }
+
+.regal { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 9px; }
+
+.ware {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  background: var(--papier);
+  border: 1px solid var(--linie);
+  border-radius: 8px;
+  padding: 12px 10px;
+  text-align: center;
+}
+.ware > b { font-size: 12px; font-weight: 600; }
+.ware > button { width: 100%; }
+.ware .haupt { background: var(--typ-entity); border-color: var(--typ-entity); color: #fff; }
+.ware .haupt:hover { filter: brightness(1.08); }
+.ware.ist-gekauft { border-color: color-mix(in srgb, var(--typ-isa) 40%, var(--linie)); }
+.ware.ist-getragen { background: var(--ton-isa); border-color: var(--typ-isa); }
+
+.probe { display: inline-flex; line-height: 0; align-items: center; justify-content: center; min-height: 34px; }
+.probe.gross { flex: none; }
+.probe > svg { display: block; }
+.titelprobe {
+  font: 600 12.5px/1.3 var(--schrift);
+  color: var(--unsicher);
+  line-height: 1.3;
+  min-height: 34px;
+}
+
+.antraege { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 5px; font-size: 12px; }
+.antraege li { display: flex; align-items: center; gap: 8px; }
+.antraege li > b { font-weight: 600; }
+.antraege li > button { margin-left: auto; }
+.antraege li > button + button { margin-left: 0; }
+
+/* -------------------------------------------------------- Freischaltung --- */
+/* Der einzige Moment im ganzen Werkzeug, der ausdrücklich stehenbleiben
+ * darf (Konzept 8.3). Enter und Esc gehen weiter — auch ein schöner
+ * Moment darf nicht zum Wegklicken zwingen. */
+
+.schleier {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 15, 22, .42);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  z-index: 40;
+}
+
+.tafel {
+  background: var(--papier);
+  border: 1px solid var(--linie);
+  border-radius: 9px;
+  padding: 20px 24px;
+  max-width: 460px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 18px 50px rgba(10, 15, 22, .22);
+}
+.tafel h2 { font-size: 15px; margin: 0 0 3px; }
+.tafel .lead { color: var(--typ-relationship); margin: 0 0 16px; font-weight: 600; }
+.tafel .knopfreihe { display: flex; justify-content: center; margin-top: 18px; }
+.tafel .haupt { background: var(--typ-entity); border-color: var(--typ-entity); color: #fff; padding: 6px 16px; }
+
+.vorher-nachher { display: flex; align-items: center; justify-content: center; gap: 18px; }
+.vorher-nachher > div { display: grid; justify-items: center; gap: 6px; }
+.vorher-nachher .leise { font-size: 11px; }
+.pfeil { color: var(--leise); font-size: 18px; }
+
+.fehlerzeile {
+  background: color-mix(in srgb, var(--alarm) 12%, transparent);
+  color: var(--alarm);
+  border-radius: var(--r);
+  padding: 8px 12px;
+  font-size: 12px;
+  margin: 0 0 14px;
+}
+
+@media (max-width: 720px) {
+  .kopf { flex-direction: column; text-align: center; }
+  .kopf-text { justify-items: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

@@ -1,0 +1,9 @@
+# Python helpers of the review dashboard (dev-tools/dashboard spawns them).
+# No pip install of the package itself: the dashboard runs them with
+# cwd=dev-tools/python, so `python -m graph_comparator_tools...` finds them.
+
+# Pinned exactly: nx.is_isomorphic can match in a different order between
+# versions; the version also goes into the provenance of every result.
+networkx==3.6.1
+pydantic>=2
+jsonschema>=4.18

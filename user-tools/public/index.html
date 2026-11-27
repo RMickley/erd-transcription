@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<title>ERD-Erfassung</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="/app.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect x='1.5' y='4.5' width='13' height='7' rx='1' fill='none' stroke='%2331527d' stroke-width='1.6'/></svg>">
+
+<div id="app"></div>
+
+<!-- Kein Bündel, kein Bauschritt: der Browser lädt die Module direkt, und
+     `core/` liefert der Server unverändert aus (server/index.js). Damit gibt
+     es die Umwandlungslogik genau einmal, statt einmal im Server und einmal
+     kompiliert im Frontend. -->
+<script type="module" src="/js/app.js"></script>
+</html>

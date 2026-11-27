@@ -1,0 +1,17 @@
+{
+  "name": "erd-erfassung",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test test/*.test.js",
+    "beispiel": "node scripts/beispieldaten.js",
+    "uebernehmen": "node scripts/uebernehmen.js",
+    "shop": "node shop/server.js"
+  },
+  "dependencies": {}
+}

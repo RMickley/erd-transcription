@@ -1,0 +1,7 @@
+{
+  "steps": [
+    {"name": "identical",  "config": {}},
+    {"name": "isomorph",   "config": {}},
+    {"name": "ezdistance", "config": {"timeout_seconds": null}}
+  ]
+}

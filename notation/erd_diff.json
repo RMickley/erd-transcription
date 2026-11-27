@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "erd_diff.json",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["op"],
+    "properties": {
+      "op": { "enum": ["add", "remove", "modify"] },
+      "id": { "type": "string", "minLength": 1 },
+      "endpoints": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "items": { "type": "string", "minLength": 1 },
+        "description": "Endpunktpaar einer Kante, Reihenfolge egal. Das ist die einzige Kanten-Adresse, die dieses Format kennt -- kein Index, kein Key. Unter graph_class 'MultiGraph' (erd_schlageter seit dem Umbau) ist sie damit unvollstaendig: eine reflexive Beziehung traegt zwei Kanten zwischen demselben Paar. Folge: 'add' legt keine zweite Kante zwischen einem schon verbundenen Paar an, 'remove' entfernt alle Parallelkanten des Paars, 'modify' trifft die erste in Dateireihenfolge. apply_diff_na meldet diese Faelle als Warnung."
+      },
+      "type": { "enum": ["entity", "relationship", "isa", "attribute"] },
+      "properties": { "type": "object" }
+    },
+
+
+
+    
+    "allOf": [
+      {
+        "not": { "required": ["id", "endpoints"] }
+      },
+      {
+        "if":   { "properties": { "op": { "const": "modify" } }, "required": ["op"] },
+        "then": { "anyOf": [{ "required": ["id"] }, { "required": ["endpoints"] }] }
+      },
+      {
+        "if":   { "properties": { "op": { "const": "remove" } }, "required": ["op"] },
+        "then": { "anyOf": [{ "required": ["id"] }, { "required": ["endpoints"] }] }
+      }
+    ]
+  }
+}

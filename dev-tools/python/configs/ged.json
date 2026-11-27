@@ -1,0 +1,9 @@
+{
+  "steps": [
+    {"name": "ged-v2", "config": {
+      "node_label": 0.0,
+      "timeout": null,
+      "hard_timeout": 7200.0
+    }}
+  ]
+}

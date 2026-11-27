@@ -1,0 +1,58 @@
+[
+  {
+    "label": "Attribut statt IS-A",
+    "text": "Der Student hat ein Attribut modelliert, statt eine IS-A Beziehung mit Subtypen anzugeben."
+  },
+  {
+    "label": "Attribut falsch angehängt",
+    "text": "Der Student hat ein Attribut modelliert, dass in der Korrektur einer anderen Entität zugehörig markiert wurden (umgehangen)."
+  },
+  {
+    "label": "Primary Keys nicht gekennzeichnet",
+    "text": "Der Student hat Primary Keys nicht gekennzeichnet."
+  },
+  {
+    "label": "Kardinalität falsch",
+    "text": "Der Student hat falsche Kardinalität an einer Kante notiert."
+  },
+  {
+    "label": "Attribut statt Beziehung",
+    "text": "Der Student hat ein Attribut statt einer Beziehung (mit Kardinalität) modelliert."
+  },
+  {
+    "label": "Attribute fehlen",
+    "text": ""
+  },
+  {
+    "label": "IS-A Beziehung fehlt",
+    "text": ""
+  },
+  {
+    "label": "IS-A Beziehung zuviel",
+    "text": ""
+  },
+  {
+    "label": "Relation statt ISA",
+    "text": ""
+  },
+  {
+    "label": "Attribut zuviel",
+    "text": ""
+  },
+  {
+    "label": "Entity statt Relationship",
+    "text": ""
+  },
+  {
+    "label": "Relationship fehlt",
+    "text": ""
+  },
+  {
+    "label": "Relationship zuviel",
+    "text": ""
+  },
+  {
+    "label": "Entity zu viel",
+    "text": ""
+  }
+]

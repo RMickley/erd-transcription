@@ -1,0 +1,32 @@
+{
+  "name": "erd_schlageter",
+  "graph_class": "MultiGraph",
+  
+  "node_types": {
+    "entity":       { "properties": { "weak": { "type": "boolean", "default": false } } },
+    "relationship": {},
+    "isa":          {},
+    "attribute":    { "properties": { "key": { "enum": ["none", "primary", "partial"], "default": "none" } } }
+  },
+
+  "edge_properties": {
+    "cardinality": {
+      "tuple": [
+        { "enum": ["1", "n", "m", ""] },
+        { "enum": ["1", "n", "m", ""] }
+      ]
+    },
+    "supertype":   { "type": "boolean", "default": false }
+  },
+  "edge_endpoints": {
+    "arity": 2,
+    "keys": ["id"]
+  },
+  "equivalents": [ ["n", "m"] ],
+
+  "allowed_edges": [
+    { "between": [ ["entity", "relationship", "attribute"], ["attribute"] ] },
+    { "between": [ ["entity"], ["relationship"] ], "properties": ["cardinality"] },
+    { "between": [ ["entity"], ["isa"] ],          "properties": ["supertype"] }
+  ]
+}

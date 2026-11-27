@@ -1,0 +1,30 @@
+# Data stays out of git (student submissions). Leading slash: only the
+# top-level data/, not e.g. dev-tools/.../lang/data/.
+/data/
+
+# Archives are usually data exports.
+*.rar
+*.zip
+*.7z
+
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# dev-tools: review status refers to individual submissions, so it stays
+# local. Only the shared lists of notations and error classes are versioned.
+dev-tools/state/*
+!dev-tools/state/notation.json
+!dev-tools/state/fehlerklassen.json
+
+# dev-tools: logs and caches
+dev-tools/.local/
+
+# user-tools: output and game state, per machine for now
+user-tools/out/
+user-tools/shop-data/
+user-tools/data/
+
+# user-tools: real model solution and submissions for echt.test.js
+user-tools/test/echt/

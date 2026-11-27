@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "erd_schlageter.instance.schema.json",
+  "title": "ERD Schlageter Submission Instance",
+  "description": "Wire-Format einer einzelnen Schlageter-ERD-Submission. Quelle der Wahrheit fuer Struktur (nodes + edges-mit-endpoints). Domaenen-Semantik (welche Edge-Typen erlaubt sind, welche Property-Kombinationen pro Knotentyp) wird separat von DomainSchema (erd_schlageter.json) gegen den geladenen Graphen geprueft.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "nodes", "edges"],
+  "properties": {
+    "schema": { "const": "erd_schlageter.v1" },
+
+    "graph": {
+      "type": "object",
+      "description": "Graph-weite Attribute (z.B. Name, Layout-Hints). Inhalt ist frei; nx liest das nach g.graph. Optional -- die Pipeline arbeitet auch ohne."
+    },
+
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "type"],
+        "properties": {
+          "id":    { "type": "string", "minLength": 1 },
+          "type":  { "enum": ["entity", "relationship", "isa", "attribute"] },
+          "label": { "type": "string" },
+          "weak":  { "type": "boolean" },
+          "key":   { "enum": ["none", "primary", "partial"] }
+        }
+      }
+    },
+
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["endpoints"],
+        "properties": {
+          "endpoints": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "Endpoint-Paar fester Laenge 2. Reihenfolge ist NICHT semantisch -- der Comparator sortiert intern nach (type, label); dadurch kann cardinality[i] <-> endpoints[i] beim Round-Trip seine Zuordnung verlieren. Endpoint traegt nur 'id'; der Knotentyp lebt am Knoten, nicht am Endpoint.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id"],
+              "properties": {
+                "id": { "type": "string", "minLength": 1 }
+              }
+            }
+          },
+          "properties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "cardinality": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": { "enum": ["1", "n", "m", ""] }
+              },
+              "supertype": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    }
+  }
+}
